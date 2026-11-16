@@ -1277,6 +1277,17 @@ private:
     void fillphysbc_velocity (int lev, amrex::Real time, amrex::MultiFab& vel, int ng);
     void fill_coulomb_flux_ghost_cells (int lev, amrex::MultiFab& vel,
                                         amrex::MultiFab const& cc_eta);
+    // Higher-order (second/third-order) granular stress on coulomb_wall faces
+    // (incflo_fillphysbc.cpp): the wall-normal derivatives of the tangential
+    // velocity on the wall face are set to the Coulomb value used by the
+    // viscous BC, and the tangential components of the higher-order flux on the
+    // wall face are zeroed so the Coulomb law sets the total wall traction.
+    void set_coulomb_wall_ho_gradients (int lev,
+                                        amrex::Array<amrex::MultiFab*,AMREX_SPACEDIM> const& gradVel,
+                                        amrex::MultiFab const& vel,
+                                        amrex::MultiFab const& cc_eta);
+    void zero_coulomb_wall_ho_tangential_fluxes (int lev,
+                                        amrex::Array<amrex::MultiFab*,AMREX_SPACEDIM> const& fluxes);
     void fillphysbc_density (int lev, amrex::Real time, amrex::MultiFab& density, int ng);
     void fillphysbc_tracer (int lev, amrex::Real time, amrex::MultiFab& tracer, int ng);
     void fillphysbc_temperature (int lev, amrex::Real time, amrex::MultiFab& temperature, int ng);

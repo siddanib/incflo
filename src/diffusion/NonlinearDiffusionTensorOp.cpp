@@ -555,7 +555,7 @@ void NonlinearDiffusionTensorOp::compute_divtau (
                                           density,
                                           GetVecOfConstPtrs(conc_second),
                                           GetVecOfConstPtrs(p_static),
-                                          velocity);
+                                          velocity, eta);
         }
         // Redistribution
         for(int lev = 0; lev <= finest_level; lev++)
@@ -579,7 +579,7 @@ void NonlinearDiffusionTensorOp::compute_divtau (
             add_non_linear_part_of_divtau(divtau, velocity, density,
                                           GetVecOfConstPtrs(conc_second),
                                           GetVecOfConstPtrs(p_static),
-                                          velocity);
+                                          velocity, eta);
         }
     }
 
@@ -655,7 +655,8 @@ void NonlinearDiffusionTensorOp::compute_viscous_solve_equation (
                                               GetVecOfConstPtrs(m_density),
                                               GetVecOfConstPtrs(m_conc_second),
                                               GetVecOfConstPtrs(m_p_static),
-                                              ho_coeff_velocity);
+                                              ho_coeff_velocity,
+                                              GetVecOfConstPtrs(m_eta));
                 for (int lev = 0; lev < nlevels; ++lev) {
                     nl_divtau_tmp[lev].FillBoundary(m_incflo->Geom(lev).periodicity());
                     //amrex::single_level_redistribute(nl_divtau_tmp[lev],
@@ -678,7 +679,8 @@ void NonlinearDiffusionTensorOp::compute_viscous_solve_equation (
                                               GetVecOfConstPtrs(m_density),
                                               GetVecOfConstPtrs(m_conc_second),
                                               GetVecOfConstPtrs(m_p_static),
-                                              ho_coeff_velocity);
+                                              ho_coeff_velocity,
+                                              GetVecOfConstPtrs(m_eta));
             }
         }
     }
@@ -693,7 +695,8 @@ void NonlinearDiffusionTensorOp::compute_viscous_solve_equation (
                                           GetVecOfConstPtrs(m_density),
                                           GetVecOfConstPtrs(m_conc_second),
                                           GetVecOfConstPtrs(m_p_static),
-                                          ho_coeff_velocity);
+                                          ho_coeff_velocity,
+                                              GetVecOfConstPtrs(m_eta));
         }
     }
     // First multiply divtau with (-dt)
@@ -783,7 +786,8 @@ void NonlinearDiffusionTensorOp::add_non_linear_part_of_divtau (Vector<MultiFab*
                                         Vector<MultiFab const*> const& a_density,
                                         Vector<MultiFab const*> const& a_conc_second,
                                         Vector<MultiFab const*> const& a_p_static,
-                                        Vector<MultiFab const*> const& a_old_velocity)
+                                        Vector<MultiFab const*> const& a_old_velocity,
+                                        Vector<MultiFab const*> const& a_eta)
 {
     if (!(m_incflo->m_two_fluid)) {
         return;
@@ -838,11 +842,19 @@ void NonlinearDiffusionTensorOp::add_non_linear_part_of_divtau (Vector<MultiFab*
         }
         compVelGrad(ilev, velocity_tmp, loc, amrex::GetArrOfPtrs(gradVel),
                     &gradVel_EB);
+        // coulomb_wall faces: wall-normal derivative of the tangential velocity
+        // = Coulomb value of the viscous BC (compVelGrad gives 0 there)
+        m_incflo->set_coulomb_wall_ho_gradients(ilev, amrex::GetArrOfPtrs(gradVel),
+                                                velocity_tmp, *a_eta[ilev]);
         m_incflo->compute_granular_high_order_divtau_on_level(ilev, ho_divtau[ilev],
                    amrex::GetArrOfConstPtrs(gradVel), &gradVel_EB,
                    scndOrderCoeff, already_on_centroids);
 #else
         compVelGrad(ilev, velocity_tmp, loc, amrex::GetArrOfPtrs(gradVel));
+        // coulomb_wall faces: wall-normal derivative of the tangential velocity
+        // = Coulomb value of the viscous BC (compVelGrad gives 0 there)
+        m_incflo->set_coulomb_wall_ho_gradients(ilev, amrex::GetArrOfPtrs(gradVel),
+                                                velocity_tmp, *a_eta[ilev]);
         m_incflo->compute_granular_high_order_divtau_on_level(ilev, ho_divtau[ilev],
                    amrex::GetArrOfConstPtrs(gradVel),
                    scndOrderCoeff, already_on_centroids);

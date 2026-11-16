@@ -1005,6 +1005,10 @@ incflo::compute_granular_high_order_divtau_on_level (int ilev,
     // Get fluxes
     compute_granular_high_order_fluxes_on_level(amrex::GetArrOfPtrs(fluxes),
                     gradVel, amrex::GetArrOfConstPtrs(fc_scndOrdr));
+    // coulomb_wall faces: by default the Coulomb law (viscous BC) sets the total
+    // tangential traction and the tangential higher-order flux on those faces is
+    // zeroed; incflo.coulomb_wall_ho_tangential = transmit keeps it instead
+    zero_coulomb_wall_ho_tangential_fluxes(ilev, amrex::GetArrOfPtrs(fluxes));
     for (int idim = 0; idim < AMREX_SPACEDIM; ++idim) {
         fluxes[idim].OverrideSync(lev_geom.periodicity());
     }
